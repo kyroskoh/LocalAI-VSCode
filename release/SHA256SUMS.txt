@@ -1,0 +1,1 @@
+754a49ba365daeb14ebba66f5471a700ac5ced46afc40c615887e2b3ccfc77d0  localai-bifrost-0.1.0.vsix

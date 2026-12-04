@@ -20,10 +20,13 @@ Use **air-gapped, self-hosted LLMs served through a [Bifrost](https://github.com
 | --- | --- |
 | [`extension/`](extension) | **LocalAI for Bifrost** VS Code extension (TypeScript, no runtime dependencies) |
 | [`ide/`](ide) | Scripts to build the **LocalAI Code** IDE fork with the extension built in |
+| [`release/`](release) | Prebuilt `localai-bifrost-0.1.0.vsix` + `SHA256SUMS.txt` |
 | [`tools/mock-bifrost/`](tools/mock-bifrost) | Mock Bifrost gateway for offline development and demos |
 | `.github/workflows/` | CI for the extension (test + VSIX) and a manual multi-platform IDE build |
 
 ## Quick start (extension in stock VS Code)
+
+Prebuilt: `code --install-extension release/localai-bifrost-0.1.0.vsix` (or *Extensions → … → Install from VSIX…*). To build it yourself:
 
 ```bash
 cd extension
