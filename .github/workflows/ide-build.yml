@@ -1,0 +1,72 @@
+name: IDE build
+
+# Builds LocalAI Code (branded Code - OSS with the Bifrost extension built in).
+# Run manually; each platform takes 45-90 minutes on hosted runners.
+on:
+  workflow_dispatch:
+    inputs:
+      vscode_tag:
+        description: Upstream VS Code tag (empty = value in ide/branding.env)
+        required: false
+      bifrost_default_url:
+        description: Bifrost URL baked into the built-in extension (optional)
+        required: false
+      linux_packages:
+        description: Also build .deb and .rpm on Linux
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, platform: linux, arch: x64 }
+          - { os: windows-2022, platform: win32, arch: x64 }
+          - { os: macos-14, platform: darwin, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VSCODE_PLATFORM: ${{ matrix.platform }}
+      VSCODE_ARCH: ${{ matrix.arch }}
+      VSCODE_TAG: ${{ inputs.vscode_tag }}
+      BIFROST_DEFAULT_URL: ${{ inputs.bifrost_default_url }}
+      LINUX_PACKAGES: ${{ inputs.linux_packages && '1' || '0' }}
+      # Empty inputs fall back to ide/branding.env defaults (it uses ${VAR:=default}).
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch Code - OSS
+        run: ide/scripts/get-vscode.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ide/build/vscode/.nvmrc
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Linux build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential g++ libx11-dev libxkbfile-dev libsecret-1-dev libkrb5-dev fakeroot rpm
+
+      - name: Brand
+        run: ide/scripts/prepare.sh
+
+      - name: Build
+        run: ide/scripts/build.sh
+
+      - name: Package
+        run: ide/scripts/package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: localai-code-${{ matrix.platform }}-${{ matrix.arch }}
+          path: ide/dist/*

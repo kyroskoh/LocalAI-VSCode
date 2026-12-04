@@ -1,0 +1,339 @@
+{
+  "name": "localai-bifrost",
+  "displayName": "LocalAI for Bifrost",
+  "description": "Chat, code actions and inline completions using air-gapped local LLMs served through a Bifrost gateway.",
+  "version": "0.1.0",
+  "publisher": "localai",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kyroskoh/LocalAI-VSCode"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "AI",
+    "Chat",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "bifrost",
+    "llm",
+    "airgap",
+    "local",
+    "ollama",
+    "vllm"
+  ],
+  "icon": "media/icon.png",
+  "main": "./out/src/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "localai",
+          "title": "LocalAI",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "localai": [
+        {
+          "type": "webview",
+          "id": "localai.chatView",
+          "name": "Chat"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "localai.selectModel",
+        "title": "Select Chat Model",
+        "category": "LocalAI",
+        "icon": "$(hubot)"
+      },
+      {
+        "command": "localai.selectCompletionModel",
+        "title": "Select Inline Completion Model",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.setApiKey",
+        "title": "Set Bifrost API Key / Virtual Key",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.clearApiKey",
+        "title": "Clear Bifrost API Key",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.setBaseUrl",
+        "title": "Set Bifrost Endpoint URL",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.testConnection",
+        "title": "Test Bifrost Connection",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.openChat",
+        "title": "Open Chat",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.newChat",
+        "title": "New Chat",
+        "category": "LocalAI",
+        "icon": "$(add)"
+      },
+      {
+        "command": "localai.explainSelection",
+        "title": "Explain Selection",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.fixSelection",
+        "title": "Fix / Improve Selection",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.documentSelection",
+        "title": "Document Selection",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.testSelection",
+        "title": "Generate Tests for Selection",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.toggleInlineCompletions",
+        "title": "Toggle Inline Completions",
+        "category": "LocalAI"
+      },
+      {
+        "command": "localai.showLogs",
+        "title": "Show Logs",
+        "category": "LocalAI"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "localai.selectModel",
+          "when": "view == localai.chatView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "localai.newChat",
+          "when": "view == localai.chatView",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "submenu": "localai.editorMenu",
+          "group": "1_localai"
+        }
+      ],
+      "localai.editorMenu": [
+        {
+          "command": "localai.explainSelection",
+          "when": "editorHasSelection",
+          "group": "1@1"
+        },
+        {
+          "command": "localai.fixSelection",
+          "when": "editorHasSelection",
+          "group": "1@2"
+        },
+        {
+          "command": "localai.documentSelection",
+          "when": "editorHasSelection",
+          "group": "1@3"
+        },
+        {
+          "command": "localai.testSelection",
+          "when": "editorHasSelection",
+          "group": "1@4"
+        }
+      ]
+    },
+    "submenus": [
+      {
+        "id": "localai.editorMenu",
+        "label": "LocalAI"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "localai.openChat",
+        "key": "ctrl+alt+l",
+        "mac": "cmd+alt+l"
+      },
+      {
+        "command": "localai.selectModel",
+        "key": "ctrl+alt+m",
+        "mac": "cmd+alt+m"
+      }
+    ],
+    "configuration": {
+      "title": "LocalAI (Bifrost)",
+      "properties": {
+        "localai.bifrost.baseUrl": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Bifrost gateway URL, e.g. `http://bifrost.internal:8080`. `/v1` is appended unless the URL already ends in a version segment. When empty, the `BIFROST_BASE_URL` environment variable is used, then `http://localhost:8080`.",
+          "scope": "machine-overridable",
+          "order": 1
+        },
+        "localai.bifrost.authHeader": {
+          "type": "string",
+          "enum": [
+            "authorization",
+            "x-bf-vk",
+            "x-api-key",
+            "none"
+          ],
+          "enumDescriptions": [
+            "Send the key as `Authorization: Bearer <key>`",
+            "Send the key as a Bifrost virtual key header `x-bf-vk: <key>`",
+            "Send the key as `x-api-key: <key>`",
+            "Send no credentials"
+          ],
+          "default": "authorization",
+          "markdownDescription": "How the API key (stored in the OS keychain via **LocalAI: Set Bifrost API Key**, or `BIFROST_API_KEY`) is sent.",
+          "order": 2
+        },
+        "localai.bifrost.extraHeaders": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Extra HTTP headers sent with every request to Bifrost (e.g. routing or tenant headers). Do not put secrets here.",
+          "order": 3
+        },
+        "localai.bifrost.caCertPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a PEM file with your internal CA certificate(s), for Bifrost served over HTTPS with a private CA. Added to the default trust store.",
+          "scope": "machine",
+          "order": 4
+        },
+        "localai.bifrost.rejectUnauthorized": {
+          "type": "boolean",
+          "default": true,
+          "description": "Verify Bifrost's TLS certificate. Only disable for short-lived testing.",
+          "order": 5
+        },
+        "localai.bifrost.timeoutMs": {
+          "type": "number",
+          "default": 120000,
+          "minimum": 1000,
+          "description": "Idle timeout for requests to Bifrost, in milliseconds.",
+          "order": 6
+        },
+        "localai.bifrost.models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Model IDs to offer in the picker in addition to (or, if `/v1/models` is unavailable, instead of) those Bifrost reports. Use Bifrost's `provider/model` form, e.g. `ollama/qwen2.5-coder:14b`.",
+          "order": 7
+        },
+        "localai.bifrost.modelFilter": {
+          "type": "string",
+          "default": "",
+          "description": "Optional regular expression; only model IDs that match are shown in the picker.",
+          "order": 8
+        },
+        "localai.model": {
+          "type": "string",
+          "default": "",
+          "description": "Model used for chat and code actions (set with LocalAI: Select Chat Model).",
+          "order": 10
+        },
+        "localai.chat.systemPrompt": {
+          "type": "string",
+          "default": "You are a helpful senior software engineer working inside an air-gapped IDE. Answer concisely. Use fenced code blocks with a language tag for code.",
+          "editPresentation": "multilineText",
+          "description": "System prompt for chat.",
+          "order": 11
+        },
+        "localai.chat.temperature": {
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0,
+          "maximum": 2,
+          "order": 12
+        },
+        "localai.chat.maxTokens": {
+          "type": "number",
+          "default": 2048,
+          "minimum": 1,
+          "description": "Maximum tokens to generate per chat answer.",
+          "order": 13
+        },
+        "localai.chat.maxContextChars": {
+          "type": "number",
+          "default": 12000,
+          "minimum": 0,
+          "description": "Maximum characters of editor context (selection or current file) attached to a chat message.",
+          "order": 14
+        },
+        "localai.inlineCompletions.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show inline (ghost text) code completions from the completion model.",
+          "order": 20
+        },
+        "localai.inlineCompletions.model": {
+          "type": "string",
+          "default": "",
+          "description": "Model for inline completions. Empty uses the chat model. A small, fast coder model works best.",
+          "order": 21
+        },
+        "localai.inlineCompletions.debounceMs": {
+          "type": "number",
+          "default": 350,
+          "minimum": 0,
+          "order": 22
+        },
+        "localai.inlineCompletions.maxTokens": {
+          "type": "number",
+          "default": 128,
+          "minimum": 1,
+          "order": 23
+        },
+        "localai.inlineCompletions.contextChars": {
+          "type": "number",
+          "default": 4000,
+          "minimum": 200,
+          "description": "Characters of code before the cursor (and half as many after) sent with each completion request.",
+          "order": 24
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run compile && node --test \"out/test/**/*.test.js\"",
+    "package": "node -e \"require('fs').mkdirSync('dist',{recursive:true})\" && vsce package --no-dependencies -o dist/localai-bifrost.vsix",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.6.0"
+  }
+}
